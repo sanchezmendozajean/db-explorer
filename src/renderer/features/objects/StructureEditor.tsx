@@ -24,6 +24,7 @@ import {
   pendingStatements,
   removeColumn,
   saveDesign,
+  setTableName,
   useDesignStore,
 } from './table-design';
 
@@ -33,6 +34,7 @@ function issueText(issue: DesignIssue): string {
   const i = t.issues;
   switch (issue.code) {
     case 'nameRequired':
+    case 'tableNameRequired':
     case 'noColumns':
     case 'autoIncrementMany':
       return i[issue.code];
@@ -120,18 +122,22 @@ export function StructureView({ tab }: { tab: EditorTab }): React.JSX.Element {
   return (
     <div className="structure" data-testid="structure">
       <div className="structure-actions">
+        {isTable && (
+          <input
+            className="cell-input structure-table-name"
+            value={state.design.name}
+            placeholder={t.tableNamePlaceholder}
+            aria-label={t.tableName}
+            title={t.tableName}
+            disabled={readOnly || state.saving}
+            data-testid="table-name"
+            data-autofocus={newTable ? true : undefined}
+            spellCheck={false}
+            onChange={(e) => setTableName(tab.id, e.target.value)}
+          />
+        )}
         {!readOnly && (
           <>
-            <Button
-              small
-              variant="secondary"
-              icon="add"
-              disabled={state.saving}
-              data-testid="column-add"
-              onClick={() => addColumn(tab.id)}
-            >
-              {t.addColumn}
-            </Button>
             <Button
               small
               variant="primary"
@@ -172,7 +178,21 @@ export function StructureView({ tab }: { tab: EditorTab }): React.JSX.Element {
         </pre>
       )}
 
-      <h3>{t.columns}</h3>
+      <div className="structure-section-head">
+        <h3>{t.columns}</h3>
+        {!readOnly && (
+          <Button
+            small
+            variant="secondary"
+            icon="add"
+            disabled={state.saving}
+            data-testid="column-add"
+            onClick={() => addColumn(tab.id)}
+          >
+            {t.addColumn}
+          </Button>
+        )}
+      </div>
       <datalist id={`types-${tab.id}`}>
         {COMMON_TYPES[engine].map((x) => (
           <option key={x} value={x} />

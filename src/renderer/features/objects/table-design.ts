@@ -6,6 +6,7 @@ import {
   buildCreateStatements,
   columnFromInfo,
   newDesignColumn,
+  renameTableStatements,
   validateDesign,
   type DesignColumn,
   type DesignIssue,
@@ -19,8 +20,8 @@ import { useWorkbenchStore } from '../../stores/workbench-store';
 import { ensureConnected } from '../connections/actions';
 import { askChoice, askWriteConfirm } from '../dialogs/ask';
 import { languageFor } from '../editor/documents';
-import { invalidateDetails, tableDetails } from './object-details';
-import { openObjectTab } from './object-tabs';
+import { invalidateDetails, tableDetails, type ObjectRefData } from './object-details';
+import { objectTabId, openObjectTab } from './object-tabs';
 
 /**
  * Estado de la pestaña Estructura editable (specs/04 §9): el borrador de columnas de cada pestaña de
@@ -256,11 +257,103 @@ export async function saveDesign(tabId: string): Promise<boolean> {
     forgetDesign(tabId);
     wb().remove([tabId], { remember: false });
     openObjectTab(conn.id, { database, schema, name, kind: 'table' }, 'structure', { preview: false });
+  } else if (name !== tab.object.name) {
+    // El identificador de la pestaña sale del nombre de la tabla: se reabre con el nombre nuevo.
+    showToast('success', es.objects.tableChanged(name));
+    reopenRenamed(conn.id, tabId, { database, schema, name, kind: 'table' }, tab.objectView ?? 'structure');
   } else {
     showToast('success', es.objects.tableChanged(name));
     await loadDesign(tabId, { force: true });
   }
   return true;
+}
+
+/** Cierra la pestaña de la tabla con el nombre viejo y abre la del nombre nuevo en la misma subpestaña. */
+function reopenRenamed(
+  connectionId: string,
+  tabId: string,
+  ref: { database: string; schema: string; name: string; kind: 'table' },
+  view: 'data' | 'structure' | 'ddl',
+): void {
+  forgetDesign(tabId);
+  wb().remove([tabId], { remember: false });
+  openObjectTab(connectionId, ref, view, { preview: false });
+}
+
+/** Renombra una tabla desde el árbol: pide el nombre nuevo, muestra el SQL y lo aplica. */
+export function renameTable(connectionId: string, ref: ObjectRefData): void {
+  const conn = connectionById(connectionId);
+  if (!conn) return;
+  if (conn.readOnly) {
+    showToast('warning', es.dbAdmin.readOnly);
+    return;
+  }
+  useOverlayStore.getState().openDialog({
+    id: 'prompt',
+    title: es.objects.renameTable.title(ref.name),
+    label: es.objects.renameTable.label,
+    initialValue: ref.name,
+    confirmLabel: es.objects.renameTable.confirm,
+    validate: (v) =>
+      !v.trim() ? es.connections.nameRequired : v.trim() === ref.name ? es.objects.renameTable.same : null,
+    onSubmit: (value) => void applyRename(conn.id, ref, value.trim()),
+  });
+}
+
+async function applyRename(connectionId: string, ref: ObjectRefData, newName: string): Promise<void> {
+  const conn = connectionById(connectionId);
+  if (!conn) return;
+  const statements = renameTableStatements(conn.engine, ref.schema, ref.name, newName);
+  const language = languageFor(conn.engine);
+  if (!(await previewSql(statements, language))) return;
+  if (conn.environment === 'prod' || conn.confirmWrites) {
+    const answer = await askWriteConfirm({
+      connection: conn,
+      production: conn.environment === 'prod',
+      statements,
+      unbounded: false,
+      language,
+      allowSkip: false,
+    });
+    if (!answer.confirmed) return;
+  }
+  if (!(await ensureConnected(conn.id))) return;
+  const sessionId = `estructura:${crypto.randomUUID()}`;
+  try {
+    const r = await window.api.data.apply({
+      sessionId,
+      connectionId: conn.id,
+      database: ref.database,
+      schema: ref.schema,
+      autoCommit: true,
+      statements: statements.map((sql) => ({ sql, params: [], types: [], expectOne: false })),
+    });
+    const message = !r.ok ? r.error.message : !r.data.ok ? r.data.message : null;
+    if (message !== null) {
+      showToast('error', es.objects.renameTable.failed(ref.name, message));
+      return;
+    }
+  } finally {
+    void window.api.query.closeSession({ sessionId });
+  }
+  invalidateDetails(conn.id);
+  void useConnectionsStore
+    .getState()
+    .loadChildren(
+      conn.id,
+      { kind: 'objectFolder', database: ref.database, schema: ref.schema, objectKind: 'table' },
+      true,
+    );
+  showToast('success', es.objects.renameTable.done(ref.name, newName));
+  const oldTab = tabOf(objectTabId(conn.id, ref));
+  if (oldTab) {
+    reopenRenamed(
+      conn.id,
+      oldTab.id,
+      { database: ref.database, schema: ref.schema, name: newName, kind: 'table' },
+      oldTab.objectView ?? 'structure',
+    );
+  }
 }
 
 /** Antes de cerrar pestañas: si hay cambios de estructura sin guardar, pregunta si se descartan. */

@@ -1450,6 +1450,37 @@ button.statusbar-item:hover {
   gap: 6px;
 }
 
+/* El nombre de la tabla ocupa el lado izquierdo de la fila; las acciones quedan a la derecha. */
+.structure-actions .structure-table-name {
+  flex: 1;
+  max-width: 360px;
+  margin-right: auto;
+  height: 24px;
+  padding: 0 8px;
+  background: var(--bg-input);
+  border-color: var(--border-input);
+}
+
+.structure-actions .structure-table-name:hover:not(:disabled) {
+  border-color: var(--fg-muted);
+}
+
+.structure-actions .structure-table-name:focus {
+  border-color: var(--border-focus);
+}
+
+.structure-actions .structure-table-name:disabled {
+  background: transparent;
+}
+
+/* Etiqueta de sección a la izquierda y acción a la derecha, alineada con el borde de la tabla. */
+.structure-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 12px 0 6px;
+}
+
 .structure h3 {
   margin: 12px 0 6px;
   font-size: 11px;
@@ -1457,6 +1488,11 @@ button.statusbar-item:hover {
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--fg-muted);
+}
+
+/* Después de `.structure h3` (misma especificidad): el margen lo aporta el contenedor. */
+.structure .structure-section-head h3 {
+  margin: 0;
 }
 
 .structure-table {
@@ -2185,9 +2221,4 @@ button.plan-warnings:hover {
 .structure-issues {
   margin: 8px 0 0;
   padding-left: 18px;
-}
-
-.breadcrumb-name {
-  width: 220px;
-  border-color: var(--border);
 }

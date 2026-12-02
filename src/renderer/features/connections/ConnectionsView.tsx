@@ -29,6 +29,7 @@ import {
 } from './table-scripts';
 import { openDiagramTab, supportsDiagram } from '../diagram/diagram-tabs';
 import { openNewTableTab, openObjectTab } from '../objects/object-tabs';
+import { renameTable } from '../objects/table-design';
 import { openRoutineTab } from '../objects/routine-tabs';
 import { invalidateDetails } from '../objects/object-details';
 import * as dbAdmin from '../db-admin/db-admin-actions';
@@ -596,6 +597,18 @@ export function ConnectionsView(): React.JSX.Element {
             },
           ],
         },
+        ...(isTable
+          ? [
+              SEPARATOR,
+              {
+                type: 'item',
+                id: 'rename-table',
+                label: `${t.rename}…`,
+                keybinding: 'F2',
+                run: () => renameTable(node.connectionId, objectRef(ref)),
+              } satisfies MenuEntry,
+            ]
+          : []),
         SEPARATOR,
         copyName,
         {
@@ -643,6 +656,8 @@ export function ConnectionsView(): React.JSX.Element {
         else if (node.type === 'connection') actions.renameConnection(node.config.id);
         else if (node.data.ref.kind === 'database')
           dbAdmin.renameDatabase(node.connectionId, node.data.ref.database);
+        else if (node.data.ref.kind === 'object' && node.data.ref.objectKind === 'table')
+          renameTable(node.connectionId, objectRef(node.data.ref));
         else return false;
         return true;
       case 'Delete':

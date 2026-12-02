@@ -19,7 +19,7 @@ import { EMPTY_TAB_RESULTS, useResultsStore } from '../results/results-store';
 import { ClauseEditor } from './ClauseEditor';
 import { StructureView } from './StructureEditor';
 import { fetchDdl, loadObjectData, setObjectState, useObjectTabsStore } from './object-tabs';
-import { setTableName, useDesignStore } from './table-design';
+import { useDesignStore } from './table-design';
 
 const t = es.objects;
 
@@ -81,20 +81,7 @@ export function ObjectView({ tab }: { tab: EditorTab }): React.JSX.Element {
           <span className="breadcrumb-item">
             <Codicon name="chevron-right" size={14} className="breadcrumb-sep" />
             <Codicon name={objectIcon} size={14} color="var(--icon-table)" />
-            {tab.newTable ? (
-              <input
-                className="cell-input breadcrumb-name"
-                value={designName ?? ''}
-                placeholder={t.tableNamePlaceholder}
-                aria-label={t.tableName}
-                data-testid="table-name"
-                data-autofocus
-                spellCheck={false}
-                onChange={(e) => setTableName(tab.id, e.target.value)}
-              />
-            ) : (
-              object.name
-            )}
+            {tab.newTable ? designName?.trim() || t.newTableTitle : object.name}
           </span>
         </nav>
         <div className="pills" role="tablist" hidden={tab.newTable}>

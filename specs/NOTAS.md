@@ -737,3 +737,12 @@ La prueba común `devuelve el diagrama ER…` (en `common-suite.test.ts`) corre 
 - **Para revisar si persiste**: tras actualizar, mirar `%APPDATA%\DB Explorer\actualizacion.log`. Sin ninguna línea: `install()` no llegó a ejecutarse. Con "PowerShell lanzado" y sin "terminó": sigue vivo (la ventana debería verse). Con "terminó tras N s" corto: algo lo cerró (antivirus). Con "no se pudo lanzar": error del sistema.
 - **Sigue pendiente**: durante la instalación en sí (unos segundos, con la app cerrada) no hay indicador si PowerShell está bloqueado. Alternativas no hechas: ventana propia de Electron copiada a una carpeta temporal (compleja: el instalador reemplaza los archivos) o instalar con la interfaz del instalador (abriría el asistente completo).
 - **Linux en la publicación**: se probó añadir un trabajo `linux` al flujo de GitHub Actions (AppImage y deb), pero se **dejó para otra ocasión** y se revirtió; nunca se probó en Linux. Hasta entonces los releases son solo de Windows.
+
+## Renombrar tablas (2026-12-02)
+Pedido del usuario; amplía `01` (la estructura solo renombraba columnas).
+- **Dónde**: campo de nombre en el encabezado de la pestaña Estructura de una tabla existente (el mismo de "Nueva tabla"; cuenta como cambio pendiente y entra en el SQL de "Guardar"), y menú contextual de la tabla › *Renombrar…* (F2), que pide el nombre, muestra el SQL y lo confirma en Producción o con "confirmar escrituras".
+- **SQL por motor** (`renameTableStatements` en `shared/table-design.ts`): PostgreSQL y SQLite `ALTER TABLE … RENAME TO`; MariaDB/MySQL `RENAME TABLE a TO b`; SQL Server `sp_rename … 'OBJECT'`. En el diseño va **al final** (las sentencias de columnas usan el nombre viejo).
+- **Pestaña**: su identificador sale del nombre, así que tras renombrar se cierra y se reabre con el nombre nuevo en la misma subpestaña.
+- **Límites conocidos** (no se parchean): PostgreSQL conserva los nombres de índices, restricciones y secuencias; SQL Server no actualiza procedimientos ni vistas que citen el nombre viejo; MariaDB/MySQL tampoco las vistas; los scripts del usuario no se reescriben. Solo en tablas (no vistas) y no en conexiones de solo lectura.
+- **Pruebas**: unitarias en `test/unit/table-design.test.ts`. **Sin probar contra servidores reales** ni e2e.
+- "Agregar columna" pasó de la barra de acciones a la cabecera de la sección COLUMNAS, alineado a la derecha de la tabla.

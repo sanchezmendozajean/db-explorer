@@ -852,8 +852,17 @@ export const es = {
     tableChanged: (name: string) => `Estructura de ${name} actualizada.`,
     discardTitle: 'Cambios sin guardar',
     discardMessage: (name: string) => `La estructura de «${name}» tiene cambios sin guardar. ¿Descartarlos?`,
+    renameTable: {
+      title: (name: string) => `Renombrar tabla «${name}»`,
+      label: 'Nombre nuevo',
+      confirm: 'Renombrar',
+      same: 'El nombre nuevo es igual al actual.',
+      done: (from: string, to: string) => `Tabla «${from}» renombrada a «${to}».`,
+      failed: (name: string, message: string) => `No se pudo renombrar «${name}»: ${message}`,
+    },
     issues: {
       nameRequired: 'Escribe el nombre de la tabla.',
+      tableNameRequired: 'La tabla no puede quedar sin nombre.',
       noColumns: 'Deja al menos una columna.',
       columnNameRequired: (n: number) => `La columna ${n} no tiene nombre.`,
       columnDuplicate: (n: number, name: string) => `La columna ${n} repite el nombre «${name}».`,

@@ -32,3 +32,6 @@ description: Particularidades del entorno de desarrollo Windows de DB Explorer (
 ## Rutas cortas 8.3
 - `%TEMP%` es `C:\Users\JEAN~1.SAN\…` (nombre corto). Chromium deja el `~` tal cual en las URL `file://` y `pathToFileURL` de Node lo codifica como `%7E`: nunca compares URL de archivo como texto; compara rutas (`src/main/file-url.ts`).
 - En los heredocs de Bash, `\\` llega como `\` (este mismo texto se rompió así al escribirlo): para scripts de Node con rutas de Windows usa `path.join` o la herramienta Write, no barras invertidas escritas a mano.
+
+## Vitest
+- Desde Git Bash `npx vitest run` puede fallar en **todos** los archivos con `Cannot read properties of undefined (reading 'config')`, también sin cambios. Correrlo desde PowerShell (y quitar `ELECTRON_RUN_AS_NODE` si está definida).
