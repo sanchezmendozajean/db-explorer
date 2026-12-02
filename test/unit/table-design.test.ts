@@ -142,6 +142,40 @@ describe('buildAlterStatements', () => {
   });
 });
 
+describe('renombrar tabla', () => {
+  const renamed = (name: string): TableDesign => ({ ...designOf(info()), name });
+
+  it('cada motor usa su sentencia', () => {
+    expect(buildAlterStatements('postgres', 'public', 'Persona', renamed('Gente'))).toEqual([
+      'ALTER TABLE public."Persona" RENAME TO "Gente"',
+    ]);
+    expect(buildAlterStatements('mariadb', 'app', 'Persona', renamed('Gente'))).toEqual([
+      'RENAME TABLE app.Persona TO app.Gente',
+    ]);
+    expect(buildAlterStatements('sqlite', 'main', 'Persona', renamed('Gente'))).toEqual([
+      'ALTER TABLE Persona RENAME TO Gente',
+    ]);
+    expect(buildAlterStatements('sqlserver', 'dbo', "Per'sona", renamed('Gente'))).toEqual([
+      "EXEC sp_rename N'dbo.[Per''sona]', N'Gente', N'OBJECT'",
+    ]);
+  });
+
+  it('el cambio de nombre va después de los cambios de columnas', () => {
+    const d = renamed('Gente');
+    d.columns[0]!.name = 'otro';
+    const sql = buildAlterStatements('sqlite', 'main', 'Persona', d);
+    expect(sql).toEqual([
+      'ALTER TABLE Persona RENAME COLUMN nombre TO otro',
+      'ALTER TABLE Persona RENAME TO Gente',
+    ]);
+  });
+
+  it('sin cambio de nombre no genera nada y un nombre vacío no es válido', () => {
+    expect(buildAlterStatements('postgres', 'public', 'Persona', renamed('Persona'))).toEqual([]);
+    expect(validateDesign('postgres', renamed(' '), false).map((i) => i.code)).toEqual(['tableNameRequired']);
+  });
+});
+
 describe('editableFields y validateDesign', () => {
   it('SQLite no deja modificar el tipo de una columna existente, pero sí de una nueva', () => {
     const existing = columnFromInfo('a', info());
@@ -171,6 +205,6 @@ describe('editableFields y validateDesign', () => {
       'autoIncrementType',
       'autoIncrementKey',
     ]);
-    expect(validateDesign('postgres', { name: '', columns: [] }, false)).toEqual([{ code: 'noColumns' }]);
+    expect(validateDesign('postgres', { name: 'T', columns: [] }, false)).toEqual([{ code: 'noColumns' }]);
   });
 });

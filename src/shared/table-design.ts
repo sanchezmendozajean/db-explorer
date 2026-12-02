@@ -166,6 +166,7 @@ export function editableFields(engine: Engine, newTable: boolean, column: Design
 /** Códigos de los errores de validación; la interfaz los traduce. */
 export type DesignIssue =
   | { code: 'nameRequired' }
+  | { code: 'tableNameRequired' }
   | { code: 'noColumns' }
   | { code: 'columnNameRequired'; column: number }
   | { code: 'columnDuplicate'; column: number; name: string }
@@ -180,7 +181,7 @@ const INTEGER_TYPE = /int/i;
 export function validateDesign(engine: Engine, design: TableDesign, newTable: boolean): DesignIssue[] {
   const issues: DesignIssue[] = [];
   const live = design.columns.filter((c) => !c.deleted);
-  if (newTable && !design.name.trim()) issues.push({ code: 'nameRequired' });
+  if (!design.name.trim()) issues.push({ code: newTable ? 'nameRequired' : 'tableNameRequired' });
   if (live.length === 0) issues.push({ code: 'noColumns' });
   const seen = new Set<string>();
   const keys = live.filter((c) => c.primaryKey).length;
@@ -356,5 +357,32 @@ export function buildAlterStatements(
     );
     if (engine === 'postgres' && c.comment.trim()) out.push(commentStatement(p, c.name.trim(), c.comment));
   }
+
+  // El cambio de nombre de la tabla va al final: las demás sentencias usan el nombre vigente.
+  const newName = design.name.trim();
+  if (newName && newName !== table) out.push(...renameTableStatements(engine, schema, table, newName));
   return out;
+}
+
+/**
+ * Sentencia que renombra una tabla. PostgreSQL y SQLite usan `ALTER TABLE … RENAME TO`; MariaDB/MySQL,
+ * `RENAME TABLE`; SQL Server, `sp_rename` (que no admite el esquema en el nombre nuevo).
+ */
+export function renameTableStatements(
+  engine: Engine,
+  schema: string,
+  table: string,
+  newName: string,
+): string[] {
+  const p: Parts = { engine, schema, table };
+  const from = tableName(p);
+  const to = newName.trim();
+  switch (engine) {
+    case 'mariadb':
+      return [`RENAME TABLE ${from} TO ${qualifiedName(engine, { schema, name: to })}`];
+    case 'sqlserver':
+      return [`EXEC sp_rename N'${from.replace(/'/g, "''")}', N'${to.replace(/'/g, "''")}', N'OBJECT'`];
+    default:
+      return [`ALTER TABLE ${from} RENAME TO ${q(p, to)}`];
+  }
 }
