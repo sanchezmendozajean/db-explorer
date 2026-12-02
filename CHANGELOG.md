@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.0
+
+### Novedades
+- **Renombrar tablas** en PostgreSQL, MariaDB/MySQL, SQLite y SQL Server: desde el campo de nombre de la pestaña Estructura (se aplica al guardar, mostrando el SQL) o con *Renombrar…* (F2) en el menú de la tabla.
+
+### Cambios
+- El botón "Agregar columna" pasó a la cabecera de la sección Columnas, alineado a la derecha de la tabla.
+- El nombre de la tabla se edita en un campo con borde propio en la fila de acciones de la estructura.
+
 ## v0.3.2
 
 ### Cambios
