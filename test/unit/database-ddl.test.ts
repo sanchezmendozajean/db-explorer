@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { databaseDdl } from '../../src/db-host/database-ddl';
+import { DatabaseDdlCancelled, databaseDdl } from '../../src/db-host/database-ddl';
 import type { DbDriver } from '../../src/db-host/drivers/types';
 
 /** Driver mínimo: solo lo que usa `databaseDdl`. */
@@ -52,5 +52,51 @@ describe('databaseDdl', () => {
     const ddl = await databaseDdl(fakeDriver('sqlserver'), 'erp');
     expect(ddl).toContain('CREATE SCHEMA ventas;\nGO');
     expect(ddl).toContain('CREATE TABLE clientes ()\nGO');
+  });
+
+  it('ordena con el diagrama del esquema sin pedir las restricciones tabla por tabla', async () => {
+    const driver = fakeDriver('postgres');
+    let constraintCalls = 0;
+    Object.assign(driver, {
+      getSchemaDiagram: () =>
+        Promise.resolve({
+          tables: [],
+          relations: [
+            {
+              name: 'fk',
+              from: { schema: 'ventas', table: 'pedidos', columns: ['c'] },
+              to: { schema: 'ventas', table: 'clientes', columns: ['id'] },
+            },
+          ],
+        }),
+      getConstraints: () => {
+        constraintCalls++;
+        return Promise.resolve([]);
+      },
+    });
+    const ddl = await databaseDdl(driver, 'erp');
+    expect(ddl.indexOf('CREATE TABLE clientes')).toBeLessThan(ddl.indexOf('CREATE TABLE pedidos'));
+    expect(constraintCalls).toBe(0);
+  });
+
+  it('informa el avance con el total de objetos', async () => {
+    const progress: [number, number][] = [];
+    await databaseDdl(fakeDriver('postgres'), 'erp', { onProgress: (d, t) => progress.push([d, t]) });
+    expect(progress[0]).toEqual([0, 2]);
+    expect(progress.at(-1)).toEqual([2, 2]);
+  });
+
+  it('se interrumpe al cancelar', async () => {
+    const controller = new AbortController();
+    const driver = fakeDriver('postgres');
+    Object.assign(driver, {
+      getDDL: () => {
+        controller.abort();
+        return Promise.resolve('CREATE TABLE x ()');
+      },
+    });
+    await expect(databaseDdl(driver, 'erp', { signal: controller.signal })).rejects.toBeInstanceOf(
+      DatabaseDdlCancelled,
+    );
   });
 });
