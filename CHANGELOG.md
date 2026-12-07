@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1
+
+### Cambios
+- Al exportar, el diálogo para guardar el archivo se abre en la última carpeta usada (se recuerda entre sesiones).
+- Exportar a JSON abre directamente el diálogo para guardar, sin el modal de confirmación; solo se muestra si el resultado está truncado, para elegir entre las filas cargadas o todas.
+
 ## v0.4.0
 
 ### Novedades
