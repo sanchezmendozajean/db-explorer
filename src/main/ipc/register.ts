@@ -38,7 +38,8 @@ export function registerIpcHandlers(deps: { dbHost: DbHostClient; uiState: UiSta
 
   handle('app:set-ui-state', async (state) => {
     if (state.theme !== uiState.state.theme) applyThemeSource(state.theme);
-    await uiState.save(state);
+    // La carpeta de exportación la escribe main al exportar: la copia del renderer puede estar atrasada.
+    await uiState.save({ ...state, lastExportDir: uiState.state.lastExportDir });
     return {};
   });
 

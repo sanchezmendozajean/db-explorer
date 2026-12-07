@@ -53,6 +53,8 @@ export const UiStateSchema = z.object({
   /** Anchos (px) de las columnas de la pestaña Plan, por columna: se recuerdan entre planes y al reiniciar. */
   planColumns: z.record(z.string().max(30), z.number().min(20).max(2000)).catch({}),
   diagramPositions: DiagramPositionsSchema.catch({}),
+  /** Última carpeta donde se guardó una exportación; la maneja main (el renderer no la modifica). */
+  lastExportDir: z.string().max(1000).nullable().catch(null),
 });
 
 export type UiState = z.infer<typeof UiStateSchema>;
@@ -65,6 +67,7 @@ export const DEFAULT_UI_STATE: UiState = {
   layout: { main: null, editor: null },
   planColumns: {},
   diagramPositions: {},
+  lastExportDir: null,
 };
 
 /** Interpreta datos arbitrarios como estado de UI, recuperando lo que se pueda. */

@@ -29,6 +29,14 @@ describe('anchos de columna del plan', () => {
   });
 });
 
+describe('última carpeta de exportación', () => {
+  it('se conserva si es texto y vuelve a null si no', () => {
+    expect(parseUiState({ lastExportDir: 'C:\\Datos\\Salida' }).lastExportDir).toBe('C:\\Datos\\Salida');
+    expect(parseUiState({ lastExportDir: 42 }).lastExportDir).toBeNull();
+    expect(parseUiState({}).lastExportDir).toBeNull();
+  });
+});
+
 describe('parseUiState', () => {
   it('devuelve los valores por defecto para entradas vacías o inválidas', () => {
     expect(parseUiState(undefined)).toEqual(DEFAULT_UI_STATE);

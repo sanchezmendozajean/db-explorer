@@ -84,13 +84,17 @@ export async function exportResult(
         name: result.editable.table.name,
       })
     : quoteIdent(engine, result.title);
-  const choice = await askExport({
-    format,
-    loaded: result.rows.length,
-    truncated: result.truncated,
-    canRerun: !!sql,
-    defaultTable: table,
-  });
+  // JSON no tiene opciones propias: el modal solo hace falta si hay que elegir entre filas cargadas y todas.
+  const choice: ExportChoice | null =
+    format === 'json' && !result.truncated
+      ? { all: false, separator: ',', header: true, bom: false, table }
+      : await askExport({
+          format,
+          loaded: result.rows.length,
+          truncated: result.truncated,
+          canRerun: !!sql,
+          defaultTable: table,
+        });
   if (!choice) return;
   const picked = await window.api.data.pickExportPath({ format, defaultName: fileName(result.title) });
   if (!picked.ok || !picked.data.path) return;

@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { app, BrowserWindow, dialog } from 'electron';
 import type { OpenDialogOptions, SaveDialogOptions } from 'electron';
 import type { ExportFormat } from '@shared/query';
@@ -8,6 +8,7 @@ import type { DbHostClient } from '../services/db-host-client';
 import type { ConnectionStore } from '../services/connection-store';
 import type { SecretStore } from '../services/secret-store';
 import type { HistoryService } from '../services/history-service';
+import type { UiStateStore } from '../services/ui-state-store';
 import { AppError, handle } from './handle';
 
 interface Deps {
@@ -17,6 +18,7 @@ interface Deps {
   connections: ConnectionStore;
   secrets: SecretStore;
   history: HistoryService;
+  uiState: UiStateStore;
 }
 
 const EXPORT_FILTERS: Record<ExportFormat, { name: string; extensions: string[] }> = {
@@ -41,6 +43,7 @@ export function registerConnectionHandlers({
   connections,
   secrets,
   history,
+  uiState,
   skippedOnLoad,
 }: Deps): void {
   let skipped = skippedOnLoad;
@@ -156,15 +159,18 @@ export function registerConnectionHandlers({
   const exportPaths = new Set<string>();
   handle('data:pick-export-path', async ({ format, defaultName }, event) => {
     const filter = EXPORT_FILTERS[format];
+    const dir = uiState.state.lastExportDir;
     const options: SaveDialogOptions = {
       title: 'Exportar',
-      defaultPath: join(app.getPath('documents'), `${defaultName}.${filter.extensions[0]}`),
+      // Si la carpeta recordada ya no existe, el diálogo de Windows cae en una carpeta por defecto.
+      defaultPath: join(dir ?? app.getPath('documents'), `${defaultName}.${filter.extensions[0]}`),
       filters: [filter],
     };
     const win = BrowserWindow.fromWebContents(event.sender);
     const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
     if (result.canceled || !result.filePath) return { path: null };
     exportPaths.add(result.filePath);
+    await uiState.save({ ...uiState.state, lastExportDir: dirname(result.filePath) });
     return { path: result.filePath };
   });
   handle('data:export', async (req) => {

@@ -116,6 +116,7 @@ if (!app.requestSingleInstanceLock()) {
       connections,
       secrets,
       history: historyService,
+      uiState,
       skippedOnLoad: skipped,
     });
     const auxTools = new AuxTools(join(userData, 'tools'));

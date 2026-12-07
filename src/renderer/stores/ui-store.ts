@@ -82,6 +82,7 @@ export function selectPersistedUiState(s: UiStore): UiState {
     layout: s.layout,
     planColumns: s.planColumns,
     diagramPositions: s.diagramPositions,
+    lastExportDir: s.lastExportDir,
   };
 }
 
