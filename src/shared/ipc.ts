@@ -393,7 +393,7 @@ export const ipcInvokeContract = {
   'meta:table': { request: ObjectTargetSchema, response: z.custom<TableDetails>() },
   'meta:ddl': { request: ObjectTargetSchema, response: z.object({ ddl: z.string() }) },
   'meta:database-ddl': {
-    request: z.object({ connectionId: Id, database: Name }),
+    request: z.object({ connectionId: Id, database: Name, operationId: QueryId }),
     response: z.object({ ddl: z.string() }),
   },
   'meta:diagram': { request: SchemaTargetSchema, response: z.custom<SchemaDiagram>() },

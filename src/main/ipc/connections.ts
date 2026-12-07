@@ -147,7 +147,10 @@ export function registerConnectionHandlers({
 
   handle('meta:table', (req) => dbHost.request('meta.table', req));
   handle('meta:ddl', async (req) => ({ ddl: await dbHost.request('meta.ddl', req) }));
-  handle('meta:database-ddl', async (req) => ({ ddl: await dbHost.request('meta.databaseDdl', req) }));
+  // Sin límite de tiempo: en un servidor remoto con muchos objetos tarda; el usuario la cancela con `query:cancel`.
+  handle('meta:database-ddl', async (req) => ({
+    ddl: await dbHost.request('meta.databaseDdl', req, { timeoutMs: null }),
+  }));
   handle('meta:diagram', (req) => dbHost.request('meta.diagram', req));
   handle('meta:save-routine', async (req) => {
     await dbHost.request('meta.saveRoutine', req, { timeoutMs: null });

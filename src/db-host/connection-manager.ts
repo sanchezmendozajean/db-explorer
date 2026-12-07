@@ -18,7 +18,7 @@ import { SqliteDriver } from './drivers/sqlite/sqlite-driver';
 import { SqlServerDriver } from './drivers/sqlserver/sqlserver-driver';
 import type { EmitQueryEvent } from './query-runner';
 import { QueryRunner } from './query-runner';
-import { databaseDdl } from './database-ddl';
+import { DatabaseDdlCancelled, databaseDdl } from './database-ddl';
 import { childrenOf } from './tree';
 
 export type DriverFactory = (engine: Engine) => DbDriver;
@@ -49,10 +49,12 @@ interface OpenConnection {
 export class ConnectionManager {
   private readonly open = new Map<string, OpenConnection>();
   readonly queries: QueryRunner;
+  /** Generaciones de DDL en curso, por id de operación (para cancelarlas). */
+  private readonly operations = new Map<string, AbortController>();
 
   constructor(
     private readonly createDriver: DriverFactory = defaultDriverFactory,
-    emit: EmitQueryEvent = () => undefined,
+    private readonly emit: EmitQueryEvent = () => undefined,
   ) {
     this.queries = new QueryRunner((id) => this.get(id).driver, emit);
   }
@@ -123,8 +125,29 @@ export class ConnectionManager {
     return this.get(id).driver.getDDL(ref, kind);
   }
 
-  databaseDdl(id: string, database: string): Promise<string> {
-    return databaseDdl(this.get(id).driver, database);
+  /** DDL de toda la base; avanza con eventos `ddl-progress` y se interrumpe con `cancelOperation`. */
+  async databaseDdl(id: string, database: string, operationId: string): Promise<string> {
+    const driver = this.get(id).driver;
+    const controller = new AbortController();
+    this.operations.set(operationId, controller);
+    try {
+      return await databaseDdl(driver, database, {
+        signal: controller.signal,
+        onProgress: (done, total) => this.emit({ type: 'ddl-progress', queryId: operationId, done, total }),
+      });
+    } catch (err) {
+      if (err instanceof DatabaseDdlCancelled) throw new DriverError(err.message, 'cancelled');
+      throw err;
+    } finally {
+      this.operations.delete(operationId);
+    }
+  }
+
+  /** Cancela una operación larga de metadatos; devuelve si existía. */
+  cancelOperation(operationId: string): boolean {
+    const controller = this.operations.get(operationId);
+    controller?.abort();
+    return controller !== undefined;
   }
 
   async saveRoutine(id: string, ref: ObjectRef, kind: ObjectKind, definition: string): Promise<void> {

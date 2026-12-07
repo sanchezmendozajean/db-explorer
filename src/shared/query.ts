@@ -180,7 +180,9 @@ export type QueryEvent =
   /** Último evento de un "Cargar más" (mismo motivo). */
   | { type: 'fetch-done'; queryId: string; index: number; result: FetchMoreResult | null; error?: string }
   /** Avance de una exportación a archivo (`queryId` = id de la exportación). */
-  | { type: 'export-progress'; queryId: string; rows: number };
+  | { type: 'export-progress'; queryId: string; rows: number }
+  /** Avance de la generación del DDL de una base (`queryId` = id de la operación). */
+  | { type: 'ddl-progress'; queryId: string; done: number; total: number };
 
 export interface ExecuteSummary {
   queryId: string;

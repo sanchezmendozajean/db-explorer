@@ -40,6 +40,8 @@ export function createHandlers(
     'query.execute': (req) => connections.execute(req),
     'query.fetchMore': (req) => connections.fetchMore(req),
     'query.cancel': async ({ queryId }) => {
+      // El id puede ser de una generación de DDL (no de una consulta): se cancela por su propio camino.
+      if (connections.cancelOperation(queryId)) return null;
       await connections.queries.cancel(queryId);
       return null;
     },
@@ -54,7 +56,8 @@ export function createHandlers(
     'meta.table': ({ connectionId, kind, ...ref }) => connections.tableDetails(connectionId, ref, kind),
     'meta.ddl': ({ connectionId, kind, ...ref }) => connections.ddl(connectionId, ref, kind),
     'meta.diagram': ({ connectionId, ...scope }) => connections.schemaDiagram(connectionId, scope),
-    'meta.databaseDdl': ({ connectionId, database }) => connections.databaseDdl(connectionId, database),
+    'meta.databaseDdl': ({ connectionId, database, operationId }) =>
+      connections.databaseDdl(connectionId, database, operationId),
     'meta.saveRoutine': async ({ connectionId, kind, definition, ...ref }) => {
       await connections.saveRoutine(connectionId, ref, kind, definition);
       return null;
