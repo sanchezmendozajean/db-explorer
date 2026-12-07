@@ -214,6 +214,11 @@ export const es = {
     newTable: 'Nueva tabla…',
     copyQualifiedName: 'Copiar nombre calificado',
     countRows: 'Contar filas',
+    ddlPreparing: (database: string) => `Generando el DDL de ${database}…`,
+    ddlProgress: (database: string, done: number, total: number) =>
+      `Generando el DDL de ${database}… ${done.toLocaleString('es')} de ${total.toLocaleString('es')} objetos`,
+    ddlCancelled: 'Generación de DDL cancelada.',
+    ddlFailed: (message: string) => `No se pudo generar el DDL: ${message}`,
     countResult: (name: string, n: number) =>
       `${name}: ${n.toLocaleString('es')} ${n === 1 ? 'fila' : 'filas'}`,
     scriptSelect: 'SELECT',

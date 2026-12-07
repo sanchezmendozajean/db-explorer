@@ -336,8 +336,23 @@ export function onExportProgress(exportId: string, listener: (rows: number) => v
   return () => exportListeners.delete(exportId);
 }
 
+const ddlListeners = new Map<string, (done: number, total: number) => void>();
+
+/** Escucha el avance de la generación del DDL de una base; devuelve la función para dejar de escuchar. */
+export function onDdlProgress(
+  operationId: string,
+  listener: (done: number, total: number) => void,
+): () => void {
+  ddlListeners.set(operationId, listener);
+  return () => ddlListeners.delete(operationId);
+}
+
 /** Aplica un evento de ejecución del db-host al estado de la pestaña correspondiente. */
 export function applyQueryEvent(event: QueryEvent): void {
+  if (event.type === 'ddl-progress') {
+    ddlListeners.get(event.queryId)?.(event.done, event.total);
+    return;
+  }
   if (event.type === 'export-progress') {
     exportListeners.get(event.queryId)?.(event.rows);
     return;

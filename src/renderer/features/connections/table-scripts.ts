@@ -5,7 +5,8 @@ import { qualifiedName, quoteIdent } from '@shared/sql-quote';
 import { es } from '../../i18n/es';
 import type { TreeTarget } from '../../stores/connections-store';
 import { connectionById, useConnectionsStore } from '../../stores/connections-store';
-import { showToast } from '../../stores/toast-store';
+import { showToast, useToastStore } from '../../stores/toast-store';
+import { onDdlProgress } from '../results/results-store';
 import { newScript } from '../editor/scripts';
 import type { ObjectRefData } from '../objects/object-details';
 import { fetchDdl } from '../objects/object-tabs';
@@ -92,12 +93,44 @@ export function objectRef(ref: ObjectNodeRef): ObjectRefData {
 
 /** "Generar DDL" de una base: un script con la creación de todos sus objetos. */
 export async function newDatabaseDdlScript(connectionId: string, database: string): Promise<void> {
+  // En un servidor remoto con muchos objetos tarda: aviso con avance y botón Cancelar.
+  const operationId = crypto.randomUUID();
+  const toasts = useToastStore.getState();
+  let cancelled = false;
+  const toastId = showToast(
+    'info',
+    es.tree.ddlPreparing(database),
+    [
+      {
+        label: es.dialogs.cancel,
+        run: () => {
+          cancelled = true;
+          void window.api.query.cancel({ queryId: operationId });
+        },
+      },
+    ],
+    { loading: true },
+  );
+  const stop = onDdlProgress(operationId, (done, total) =>
+    toasts.update(toastId, es.tree.ddlProgress(database, done, total)),
+  );
   try {
-    const r = await window.api.meta.databaseDdl({ connectionId, database });
-    if (!r.ok) throw new Error(r.error.message);
+    const r = await window.api.meta.databaseDdl({ connectionId, database, operationId });
+    toasts.dismiss(toastId);
+    if (cancelled) {
+      showToast('info', es.tree.ddlCancelled);
+      return;
+    }
+    if (!r.ok) {
+      showToast('error', es.tree.ddlFailed(r.error.message));
+      return;
+    }
     await newScript({ connectionId, database }, r.data.ddl);
   } catch (err) {
-    showToast('error', err instanceof Error ? err.message : String(err));
+    toasts.dismiss(toastId);
+    showToast('error', es.tree.ddlFailed(err instanceof Error ? err.message : String(err)));
+  } finally {
+    stop();
   }
 }
 
