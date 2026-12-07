@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.2
+
+### Correcciones
+- *Generar DDL* de una base ya no falla con "El proceso de base de datos no respondió a tiempo" en servidores remotos con muchos objetos: se quitó el límite de 30 s y la generación hace muchas menos consultas al ordenar las tablas por sus claves foráneas.
+
+### Cambios
+- *Generar DDL* muestra un aviso con el avance (objetos procesados de un total) y un botón para cancelar.
+
 ## v0.4.1
 
 ### Cambios
