@@ -712,11 +712,43 @@ export const es = {
       runningRestore: 'Restaurando… puede tardar según el tamaño del respaldo.',
       cancel: 'Cancelar operación',
       cancelled: 'Operación cancelada.',
-      done: (name: string, path: string, bytes?: number) =>
-        `Se respaldó "${name}" en ${path}${bytes !== undefined ? ` (${formatBytes(bytes)})` : ''}.`,
       restored: (name: string) => `Se restauró la base de datos "${name}".`,
       pathRequired: 'Elige el archivo de respaldo',
       close: 'Cerrar',
+      /** Ventana propia de un respaldo en segundo plano. */
+      job: {
+        runningTitle: (database: string) => `Respaldando "${database}"…`,
+        doneTitle: 'Respaldo completado',
+        errorTitle: 'El respaldo falló',
+        cancelledTitle: 'Respaldo cancelado',
+        runningNote:
+          'Puede tardar varios minutos según el tamaño de la base. Puedes seguir trabajando en la ventana principal: aquí verás el resultado cuando termine.',
+        doneNote:
+          'El respaldo terminó sin errores y el archivo está completo. Ya puedes cerrar esta ventana.',
+        doneNoteServer: 'El servidor terminó el respaldo sin errores. Ya puedes cerrar esta ventana.',
+        errorNote: 'El respaldo no se completó y el archivo parcial se eliminó.',
+        errorNoteServer: 'El respaldo no se completó.',
+        cancelledNote: 'Cancelaste el respaldo y el archivo parcial se eliminó.',
+        notFound: 'No se encontró este respaldo. Si reiniciaste la aplicación, ya no se puede seguir.',
+        connection: 'Conexión',
+        database: 'Base de datos',
+        file: 'Archivo',
+        size: 'Tamaño',
+        started: 'Inicio',
+        duration: 'Duración',
+        cancel: 'Cancelar respaldo',
+        reveal: 'Mostrar en la carpeta',
+        close: 'Cerrar',
+        bytes: (bytes: number) => formatBytes(bytes),
+        /** `75` → `1 min 15 s`; `3725` → `1 h 2 min 5 s`. */
+        elapsed: (ms: number) => {
+          const total = Math.max(0, Math.floor(ms / 1000));
+          const h = Math.floor(total / 3600);
+          const m = Math.floor((total % 3600) / 60);
+          const s = total % 60;
+          return [h ? `${h} h` : '', h || m ? `${m} min` : '', `${s} s`].filter(Boolean).join(' ');
+        },
+      },
     },
     tools: {
       title: (family: string) => `Herramientas auxiliares de ${family}`,

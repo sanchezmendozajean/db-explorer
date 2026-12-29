@@ -1278,3 +1278,136 @@ button.chip > span:not(.env-dot) {
   font-size: 11px;
   color: var(--fg-muted);
 }
+
+/* Ventana propia de un respaldo en segundo plano (?view=backup-job). */
+.backup-job {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100vh;
+  padding: 20px 24px;
+  overflow: auto;
+  background: var(--bg-editor);
+  color: var(--fg);
+}
+
+.backup-job-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.backup-job-icon {
+  font-size: 28px;
+}
+
+.backup-job-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.backup-job-header.is-info .backup-job-icon {
+  color: var(--intent-info-fg);
+}
+
+.backup-job-header.is-success .backup-job-icon {
+  color: var(--intent-success-fg);
+}
+
+.backup-job-header.is-warning .backup-job-icon {
+  color: var(--intent-warning-fg);
+}
+
+.backup-job-header.is-danger .backup-job-icon {
+  color: var(--intent-danger-fg);
+}
+
+/* Barra indeterminada: no hay porcentaje porque la herramienta no lo informa. */
+.backup-job-bar {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg-input);
+}
+
+.backup-job-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: backup-job-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes backup-job-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backup-job-bar::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+.backup-job-note {
+  margin: 0;
+  color: var(--fg-muted);
+  line-height: 1.5;
+}
+
+.backup-job-error {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 140px;
+  overflow: auto;
+  border: 1px solid var(--intent-danger-border);
+  border-radius: 6px;
+  background: var(--intent-danger-bg);
+  color: var(--intent-danger-fg);
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+.backup-job-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.backup-job-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+}
+
+.backup-job-row dt {
+  color: var(--fg-muted);
+}
+
+.backup-job-row dd {
+  margin: 0;
+  word-break: break-all;
+  user-select: text;
+}
+
+.backup-job-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}

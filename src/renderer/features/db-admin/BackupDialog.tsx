@@ -102,6 +102,7 @@ export function BackupDialog({
       return;
     }
     setPhase({ name: 'running' });
+    // El respaldo corre en segundo plano con su propia ventana: el diálogo solo lo inicia y se cierra.
     const request = {
       connectionId,
       database: restoreTarget,
@@ -112,16 +113,21 @@ export function BackupDialog({
       options: pgRestore ? { noOwner, noPrivileges } : myRestore ? { removeDefiner } : undefined,
       dump: myBackup ? { routines, triggers, events, structureOnly } : undefined,
     };
-    const r = isBackup ? await window.api.dbadmin.backup(request) : await window.api.dbadmin.restore(request);
+    if (isBackup) {
+      const started = await window.api.dbadmin.backup(request);
+      if (started.ok) {
+        onClose();
+        return;
+      }
+      operationId.current = crypto.randomUUID();
+      setPhase({ name: 'error', message: started.error.message });
+      return;
+    }
+    const r = await window.api.dbadmin.restore(request);
     if (r.ok) {
       onClose();
-      if (isBackup) {
-        const data = r.data as { path: string; bytes?: number };
-        showToast('success', t.done(database, data.path, data.bytes));
-      } else {
-        showToast('success', t.restored(restoreTarget));
-        refreshConnection(connectionId);
-      }
+      showToast('success', t.restored(restoreTarget));
+      refreshConnection(connectionId);
       return;
     }
     if (r.error.code === 'cancelled') {
@@ -157,7 +163,7 @@ export function BackupDialog({
       footer={
         running ? (
           <>
-            {mode === 'tools' && (
+            {mode === 'tools' && !isBackup && (
               <Button
                 variant="secondary"
                 onClick={() => void window.api.dbadmin.cancel({ operationId: operationId.current })}

@@ -10,6 +10,7 @@ import type { ConnectionStore } from '../services/connection-store';
 import type { SecretStore } from '../services/secret-store';
 import type { AuxTools } from '../services/aux-tools';
 import type { BackupRunner } from '../services/db-backup';
+import type { BackupJobs } from '../services/backup-jobs';
 import { AppError, handle } from './handle';
 
 interface Deps {
@@ -18,6 +19,9 @@ interface Deps {
   secrets: SecretStore;
   tools: AuxTools;
   runner: BackupRunner;
+  jobs: BackupJobs;
+  /** Abre la ventana que muestra el avance y el resultado del respaldo. */
+  openBackupWindow: (jobId: string) => void;
 }
 
 /** Familias de herramientas que sirven a cada motor (MariaDB y MySQL comparten motor, no binarios). */
@@ -31,7 +35,15 @@ const FAMILIES_OF: Record<string, readonly ToolFamily[]> = {
  * (herramientas auxiliares que aporta el usuario). El renderer nunca elige rutas de respaldo
  * libremente: solo las que salieron de un diálogo de main (specs/08).
  */
-export function registerDbAdminHandlers({ dbHost, connections, secrets, tools, runner }: Deps): void {
+export function registerDbAdminHandlers({
+  dbHost,
+  connections,
+  secrets,
+  tools,
+  runner,
+  jobs,
+  openBackupWindow,
+}: Deps): void {
   const connectionOf = (id: string): ConnectionConfig => {
     const config = connections.get(id);
     if (!config) throw new AppError('not-found', 'La conexión no existe');
@@ -116,20 +128,59 @@ export function registerDbAdminHandlers({ dbHost, connections, secrets, tools, r
     };
   };
 
-  handle('dbadmin:backup', async (req) => {
+  // El respaldo dura minutos: corre en segundo plano y su ventana propia muestra el avance y el resultado.
+  handle('dbadmin:backup', (req) => {
     const config = connectionOf(req.connectionId);
-    if (backupModeOf(config.engine) === 'server') {
-      const result = await dbHost.request(
-        'admin.backup',
-        { connectionId: req.connectionId, database: req.database, path: req.path },
-        { timeoutMs: null },
-      );
-      return { path: result.path };
+    const mode = backupModeOf(config.engine);
+    if (mode === 'none') throw new AppError('invalid-payload', 'El motor no admite respaldos');
+    const common = {
+      database: req.database,
+      connectionName: config.name,
+      environment: config.environment,
+      engine: config.engine,
+      path: req.path,
+    };
+    let info;
+    if (mode === 'server') {
+      info = jobs.start({
+        ...common,
+        local: false,
+        run: async () => {
+          const result = await dbHost.request(
+            'admin.backup',
+            { connectionId: req.connectionId, database: req.database, path: req.path },
+            { timeoutMs: null },
+          );
+          return { path: result.path };
+        },
+      });
+    } else {
+      const job = toolJob('backup', req);
+      info = jobs.start({
+        ...common,
+        local: true,
+        run: async (jobId) => ({ bytes: (await runner.run(jobId, job)).bytes }),
+        cancel: (jobId) => void runner.cancel(jobId),
+      });
     }
-    if (backupModeOf(config.engine) === 'none')
-      throw new AppError('invalid-payload', 'El motor no admite respaldos');
-    const { bytes } = await runner.run(req.operationId, toolJob('backup', req));
-    return { path: req.path, bytes };
+    openBackupWindow(info.id);
+    return { jobId: info.id };
+  });
+
+  const jobOf = (jobId: string) => {
+    const job = jobs.get(jobId);
+    if (!job) throw new AppError('not-found', 'El respaldo no existe');
+    return job;
+  };
+  handle('dbadmin:job-get', ({ jobId }) => jobOf(jobId));
+  handle('dbadmin:job-cancel', ({ jobId }) => {
+    jobs.cancel(jobId);
+    return {};
+  });
+  handle('dbadmin:job-reveal', ({ jobId }) => {
+    const job = jobOf(jobId);
+    if (job.local && job.state === 'done') shell.showItemInFolder(job.path);
+    return {};
   });
 
   handle('dbadmin:restore', async (req) => {

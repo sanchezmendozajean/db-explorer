@@ -65,6 +65,9 @@ export const IPC_INVOKE_CHANNELS = [
   'dbadmin:restore',
   'dbadmin:cancel',
   'dbadmin:pick-file',
+  'dbadmin:job-get',
+  'dbadmin:job-cancel',
+  'dbadmin:job-reveal',
   'tools:status',
   'tools:pick',
   'tools:import',
@@ -90,6 +93,7 @@ export const IPC_EVENT_CHANNELS = [
   'fs:changed',
   'query:event',
   'updates:status',
+  'dbadmin:job-changed',
 ] as const;
 
 export type IpcInvokeChannel = (typeof IPC_INVOKE_CHANNELS)[number];

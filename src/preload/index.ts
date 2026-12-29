@@ -98,6 +98,9 @@ const api: DbExplorerApi = {
     restore: invoke('dbadmin:restore'),
     cancel: invoke('dbadmin:cancel'),
     pickFile: invoke('dbadmin:pick-file'),
+    jobGet: invoke('dbadmin:job-get'),
+    jobCancel: invoke('dbadmin:job-cancel'),
+    jobReveal: invoke('dbadmin:job-reveal'),
   },
   tools: {
     status: invoke('tools:status'),

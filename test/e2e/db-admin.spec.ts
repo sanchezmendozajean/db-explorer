@@ -94,9 +94,22 @@ test.describe('respaldo con herramientas auxiliares', () => {
     await expect(dialog().getByTestId('modal-database')).toHaveText('dbx_e2e_admin2');
     await dialog().getByRole('button', { name: 'Examinar…' }).click();
     await expect(dialog().getByTestId('backup-path')).toHaveValue(target);
+    // El respaldo corre en segundo plano: abre su propia ventana y el diálogo de la principal se cierra.
+    const opened = app.waitForEvent('window');
     await dialog().getByTestId('backup-start').click();
-    await expect(page.getByText(/Se respaldó "dbx_e2e_admin2"/)).toBeVisible();
+    const job = await opened;
+    await expect(dialog()).toHaveCount(0);
+    // El resultado queda en esa ventana (no en un aviso que se apaga solo) hasta que el usuario la cierre.
+    await expect(job.getByTestId('backup-job-title')).toHaveText('Respaldo completado');
+    await expect(job.getByTestId('backup-job')).toHaveAttribute('data-state', 'done');
+    await expect(job.getByTestId('backup-job-file')).toContainText(target);
+    await expect(job.getByTestId('backup-job-size')).toBeVisible();
+    await expect(job.getByTestId('backup-job-cancel')).toHaveCount(0);
     expect(statSync(target).size).toBeGreaterThan(0);
+    await job.waitForTimeout(9000); // más que los 8 s de un aviso: el resultado sigue ahí
+    await expect(job.getByTestId('backup-job-title')).toHaveText('Respaldo completado');
+    await job.getByTestId('backup-job-close').click();
+    await expect.poll(() => app.windows().length).toBe(1);
   });
 
   test('con las herramientas ya importadas no vuelve a pedirlas y restaura', async () => {

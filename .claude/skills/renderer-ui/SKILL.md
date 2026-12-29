@@ -68,3 +68,9 @@ description: Lecciones del renderer de DB Explorer (React 19, zustand, Monaco 0.
 - `npx playwright test` **no recompila**: usar `npm run test:e2e` (o `electron-vite build`) tras cambiar el código, o se prueba un build viejo.
 - El texto que resalta `SqlPreview` (Monaco `colorize`) usa espacios no separables: en las pruebas, regex con `s+`.
 - En SQLite otra pestaña con transacción manual abierta bloquea el DDL (`database is locked`): en e2e, crear/modificar tablas antes de las pruebas de modo manual.
+
+## Ventanas auxiliares (respaldo en segundo plano)
+- La misma `index.html` sirve a todas las ventanas: `main.tsx` solo enruta por `?view=…` y carga con `import()` el arranque que corresponde (`app-main.tsx` o `backup-job-main.tsx`). Una ventana nueva se agrega como otra rama, con su propio arranque ligero (estilos, tema desde `app:get-ui-state`, sin App ni Monaco).
+- En main: `loadURL(devServerUrl + '?view=…')` en desarrollo y `loadFile(rendererIndexPath, { query })` empaquetado; `isTrustedRendererUrl` ignora el query, así que el IPC funciona igual. El estado de algo que dura minutos vive en un servicio de main y las ventanas lo observan (evento + petición del estado inicial, suscribiéndose primero); nada depende de que una ventana siga abierta.
+- Un resultado que el usuario debe ver (éxito o error de una tarea larga) va en una ventana o panel que se queda hasta cerrarlo; los toasts verdes se apagan a los 8 s y los de error no se apagan nunca, y se apilan sin deduplicar.
+- En e2e, la ventana nueva llega con `app.waitForEvent('window')` registrado **antes** del clic.

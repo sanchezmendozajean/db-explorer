@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { HistoryEntry } from './history';
 import { HistoryQuerySchema } from './history';
+import type { BackupJobInfo } from './backup-job';
 import type { UserKeybindings } from './keybindings';
 import type { IpcEventChannel, IpcInvokeChannel } from './channels';
 import { UiStateSchema } from './ui-state';
@@ -407,11 +408,15 @@ export const ipcInvokeContract = {
     request: z.object({ connectionId: Id, database: DatabaseName, newName: DatabaseName }),
     response: Empty,
   },
-  'dbadmin:backup': {
-    request: BackupTarget,
-    /** `bytes` solo lo informan las herramientas auxiliares (el servidor escribe el archivo de SQL Server). */
-    response: z.object({ path: z.string(), bytes: z.number().optional() }),
-  },
+  /**
+   * Inicia el respaldo en segundo plano y abre su ventana; responde en cuanto arranca (los errores de
+   * validación sí llegan aquí, los del respaldo mismo se muestran en la ventana).
+   */
+  'dbadmin:backup': { request: BackupTarget, response: z.object({ jobId: z.string() }) },
+  'dbadmin:job-get': { request: z.object({ jobId: OperationId }), response: z.custom<BackupJobInfo>() },
+  'dbadmin:job-cancel': { request: z.object({ jobId: OperationId }), response: Empty },
+  /** Muestra el archivo de un respaldo terminado en el explorador del sistema. */
+  'dbadmin:job-reveal': { request: z.object({ jobId: OperationId }), response: Empty },
   'dbadmin:restore': { request: BackupTarget, response: Empty },
   'dbadmin:cancel': { request: z.object({ operationId: OperationId }), response: Empty },
   /** Diálogo de archivo para un respaldo (guardar) o una restauración (abrir); la ruta queda autorizada para main. */
@@ -474,6 +479,8 @@ export const ipcEventContract = {
   /** Rutas del espacio que cambiaron en disco (watcher, agrupadas cada 200 ms). */
   'fs:changed': z.object({ paths: z.array(z.string()) }),
   'query:event': z.custom<QueryEvent>(),
+  /** Un respaldo en segundo plano cambió de estado o de tamaño. */
+  'dbadmin:job-changed': z.custom<BackupJobInfo>(),
 } as const satisfies Record<IpcEventChannel, z.ZodType>;
 
 export type IpcRequest<C extends IpcInvokeChannel> = z.infer<(typeof ipcInvokeContract)[C]['request']>;

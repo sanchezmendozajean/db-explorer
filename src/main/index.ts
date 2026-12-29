@@ -5,6 +5,8 @@ import type { IpcEventChannel } from '@shared/channels';
 import type { IpcEventPayload } from '@shared/ipc';
 import { applySecurityPolicies } from './security';
 import { createMainWindow } from './windows/main-window';
+import { createBackupWindow } from './windows/backup-window';
+import { BackupJobs } from './services/backup-jobs';
 import { applyThemeSource, registerIpcHandlers } from './ipc/register';
 import { DbHostClient } from './services/db-host-client';
 import { createUtilityTransport } from './services/utility-transport';
@@ -120,12 +122,19 @@ if (!app.requestSingleInstanceLock()) {
       skippedOnLoad: skipped,
     });
     const auxTools = new AuxTools(join(userData, 'tools'));
+    const backupJobs = new BackupJobs();
+    backupJobs.subscribe((info) => broadcast('dbadmin:job-changed', info));
+    // Salir con un respaldo en marcha mata la herramienta y borra el archivo parcial.
+    app.on('before-quit', () => backupJobs.cancelAll());
     registerDbAdminHandlers({
       dbHost,
       connections,
       secrets,
       tools: auxTools,
       runner: new BackupRunner(auxTools),
+      jobs: backupJobs,
+      openBackupWindow: (jobId) =>
+        createBackupWindow({ jobId, dark: nativeTheme.shouldUseDarkColors, jobs: backupJobs }),
     });
     const keybindings = new KeybindingsStore(join(userData, 'keybindings.json'));
     await keybindings.load();

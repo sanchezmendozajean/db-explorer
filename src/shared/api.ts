@@ -85,6 +85,9 @@ export interface DbExplorerApi {
     restore: Invoke<'dbadmin:restore'>;
     cancel: Invoke<'dbadmin:cancel'>;
     pickFile: Invoke<'dbadmin:pick-file'>;
+    jobGet: Invoke<'dbadmin:job-get'>;
+    jobCancel: Invoke<'dbadmin:job-cancel'>;
+    jobReveal: Invoke<'dbadmin:job-reveal'>;
   };
   tools: {
     status: Invoke<'tools:status'>;
