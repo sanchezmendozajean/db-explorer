@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.0
+
+### Novedades
+- Botón **+** en la barra de pestañas para crear un script nuevo.
+- El respaldo de una base se ejecuta en segundo plano y muestra su avance y resultado en una ventana propia, que queda abierta hasta que la cierres. Se puede cancelar (salvo en SQL Server).
+
 ## v0.4.2
 
 ### Correcciones
