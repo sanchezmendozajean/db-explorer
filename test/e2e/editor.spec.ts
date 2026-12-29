@@ -246,6 +246,11 @@ test('doble clic en la zona vacía de las pestañas y "Nuevo script" del menú c
   await page.keyboard.press('Control+W');
   await expect(page.getByTestId('editor-tab').filter({ hasText: 'Script-2' })).toHaveCount(0);
 
+  await bar.getByRole('button', { name: 'Nuevo script (Ctrl+N)' }).click();
+  await expect(page.getByTestId('editor-tab').filter({ hasText: 'Script-2' })).toBeVisible();
+  await page.keyboard.press('Control+W');
+  await expect(page.getByTestId('editor-tab').filter({ hasText: 'Script-2' })).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Mostrar pestañas abiertas' }).click();
   await page.getByRole('menuitem', { name: /Nuevo script/ }).click();
   await expect(page.getByTestId('editor-tab').filter({ hasText: 'Script-2' })).toBeVisible();

@@ -766,3 +766,6 @@ Pedido del usuario; amplía `01` (la estructura solo renombraba columnas).
 - **Decisiones**: la **restauración** no se movió (sigue en el diálogo, con su aviso verde): el pedido era el respaldo, y restaurar además refresca el árbol de la ventana principal. Se retiró el texto `dbAdmin.backup.done` (el toast de éxito del respaldo ya no existe). Sin barra de porcentaje: las herramientas no informan el total, así que la barra es indeterminada.
 - **Pendiente**: deduplicar toasts de error idénticos (no hecho). Ver restauración en ventana propia si se quiere la misma experiencia.
 - **Pruebas**: unitarias en `test/unit/backup-jobs.test.ts` (resultado, error, cancelación, SQL Server, tamaño, `cancelAll`); la e2e de `db-admin.spec.ts` verifica la ventana nueva, el resultado fijo pasados más de 8 s y el cierre. Verificado solo con PostgreSQL (`pg_dump` real); **no probado con MariaDB ni SQL Server** contra servidores.
+
+## Botón de nuevo script en las pestañas (2026-12-29)
+- Pedido del usuario: botón `+` en la barra de pestañas de cada grupo, tras la última pestaña (`position: sticky` para que no se pierda al desplazar). Ejecuta `db.newScript`.

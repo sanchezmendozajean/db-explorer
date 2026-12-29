@@ -164,7 +164,7 @@ Siempre hay un espacio de trabajo abierto (ver `11`). Si está vacío: mensaje c
 - Nombre de pestaña: script = nombre del archivo (`Script-3.sql` se muestra como "Script-3"; todo script es un archivo, ver `11`); objeto = nombre de tabla. Tooltip: ruta o `conexión › base › esquema › tabla`.
 - Pestaña en cursiva = *preview* (se reemplaza al abrir otra desde el árbol, como VS Code); doble clic la fija.
 - Al desbordar: scroll horizontal con rueda + botón `codicon-ellipsis` "Mostrar pestañas abiertas" (su menú empieza con "Nuevo script", `Ctrl+N`, y sigue con las pestañas).
-- Doble clic en la zona vacía de la barra de pestañas: nuevo script (como VS Code).
+- Botón `+` (`codicon-add`, "Nuevo script (Ctrl+N)") justo después de la última pestaña (al inicio si no hay ninguna); queda fijo a la derecha cuando la barra se desplaza. Doble clic en la zona vacía de la barra: también nuevo script (como VS Code).
 - Arrastrables para reordenar. Clic central cierra. Menú contextual: Cerrar, Cerrar otras, Cerrar a la derecha, Cerrar guardadas, Cerrar todas, Copiar ruta, Mostrar en Archivos.
 - Dividir editor (Ctrl+\, botón `codicon-split-horizontal` de la barra, menú Ver y "Dividir a la derecha" del menú contextual de la pestaña): dos grupos lado a lado, cada uno con su barra de pestañas, y un único panel de resultados de ancho completo debajo, que muestra el de la pestaña enfocada. Una pestaña pertenece a un solo grupo; se pasa de uno a otro con el mismo comando, el menú contextual o arrastrándola a la barra del otro. El grupo derecho desaparece al quedar sin pestañas (botón "Juntar con el grupo izquierdo"). Un clic en un grupo lo enfoca; los comandos (ejecutar, guardar, cerrar, Ctrl+Tab, Alt+N) actúan sobre el grupo enfocado.
 

@@ -222,6 +222,12 @@ export function EditorTabs({ group }: { group: EditorGroupIndex }): React.JSX.El
             </div>
           );
         })}
+        <IconButton
+          icon="add"
+          className="editor-tabs-new"
+          label={`${es.editor.tabs.newScript} (${keybindingLabel('db.newScript')})`}
+          onClick={() => void commands.execute('db.newScript')}
+        />
       </div>
       <div className="editor-tabs-actions">
         {group === 0 ? (

@@ -416,6 +416,16 @@
   height: 3px;
 }
 
+/* Sigue a la última pestaña y queda a la vista cuando la barra se desplaza. */
+.editor-tabs-new {
+  position: sticky;
+  right: 0;
+  flex: none;
+  align-self: center;
+  margin: 0 6px;
+  background: var(--bg-tab-inactive);
+}
+
 .editor-tab {
   position: relative;
   display: flex;
