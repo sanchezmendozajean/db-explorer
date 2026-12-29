@@ -261,7 +261,8 @@ test('Nueva tabla… diseña la tabla en Estructura y la crea al guardar', async
   await page.getByRole('button', { name: 'Aplicar' }).click();
 
   // La pestaña pasa a ser la de la tabla creada y esta aparece en el árbol.
-  await expect(page.getByTestId('table-name')).toHaveCount(0);
+  await expect(page.getByText('Tabla productos creada.')).toBeVisible();
+  await expect(page.getByTestId('table-name')).toHaveValue('productos');
   await expect(page.getByTestId('structure-row')).toHaveCount(2);
   await expect(page.getByTestId('structure-row').nth(1).getByTestId('column-name')).toHaveValue(
     'descripcion',
